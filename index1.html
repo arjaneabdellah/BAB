@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكي بوابة ثانوية عمر الخيام التأهيلية</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+        body { font-family: 'Tajawal', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-6">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <header class="bg-slate-800 border-b-4 border-emerald-500 rounded-xl p-6 shadow-xl text-center">
+            <h1 class="text-3xl font-bold text-emerald-400">نظام المراقبة والمحاكاة الذكي</h1>
+            <p class="text-slate-400 mt-2 text-lg">بوابة ثانوية عمر الخيام التأهيلية</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <div class="bg-slate-800 p-6 rounded-xl shadow-md border border-slate-700 flex flex-col items-center justify-center text-center">
+                <h3 class="text-slate-400 font-medium mb-4">حالة الباب الحالية</h3>
+                <div id="doorStatusBg" class="w-32 h-32 rounded-full flex items-center justify-center text-xl font-bold shadow-lg transition-all duration-300 bg-red-900/50 text-red-400 border border-red-500">
+                    <span id="doorTxt">مغلق</span>
+                </div>
+                <p id="sensorSignal" class="text-xs text-slate-500 mt-3 font-mono">إشارة الحساس: انتظار...</p>
+            </div>
+
+            <div class="bg-slate-800 p-6 rounded-xl shadow-md border border-slate-700 flex flex-col items-center justify-center text-center">
+                <h3 class="text-slate-400 font-medium mb-2">التوقيت الافتراضي للمحاكاة</h3>
+                <div id="virtualTime" class="text-4xl font-bold tracking-wider text-amber-400 font-mono my-2">08:00:00</div>
+                <div class="text-xs text-slate-400 bg-slate-700 px-3 py-1 rounded-full mt-2">
+                    السرعة: 1 دقيقة محاكاة = 1 ثانية حقيقية
+                </div>
+            </div>
+
+            <div class="bg-slate-800 p-6 rounded-xl shadow-md border border-slate-700 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-slate-400 font-medium mb-2 text-center md:text-right">حالة الأمان والإنذار</h3>
+                    <div id="alarmIndicator" class="p-3 rounded-lg text-center font-bold text-sm bg-slate-750 border border-slate-600 text-slate-400 transition-all duration-300">
+                        النظام مستقر
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700 text-xs text-slate-400 space-y-1">
+                    <p class="font-bold text-emerald-400">فترات الفتح القانونية:</p>
+                    <p>• 08:15 - 08:40 | • 12:30 - 12:45</p>
+                    <p>• 14:15 - 14:40 | • 18:30 - 18:40</p>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <div class="bg-slate-800 p-6 rounded-xl shadow-md border border-slate-700 lg:col-span-1 space-y-4">
+                <h3 class="text-slate-300 font-bold border-b border-slate-700 pb-2">لوحة القيادة (Dashboard)</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-750 p-3 rounded-lg text-center">
+                        <span class="block text-xs text-slate-400">إجمالي الفتح</span>
+                        <span id="countOpen" class="text-2xl font-bold text-emerald-400 font-mono">0</span>
+                    </div>
+                    <div class="bg-slate-750 p-3 rounded-lg text-center">
+                        <span class="block text-xs text-slate-400">إجمالي الإغلاق</span>
+                        <span id="countClose" class="text-2xl font-bold text-blue-400 font-mono">0</span>
+                    </div>
+                </div>
+                <div class="bg-red-950/40 border border-red-900 p-4 rounded-lg text-center">
+                    <span class="block text-xs text-red-400 font-medium">عدد الاختراقات (خارج الوقت)</span>
+                    <span id="countAlarms" class="text-3xl font-bold text-red-500 font-mono">0</span>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 p-6 rounded-xl shadow-md border border-slate-700 lg:col-span-2 flex flex-col max-h-[300px]">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-3">
+                    <h3 class="text-slate-300 font-bold">سجل العمليات التلقائي المستمر (Live Log)</h3>
+                    <button onclick="clearLog()" class="text-xs bg-slate-700 hover:bg-slate-650 px-2 py-1 rounded transition">مسح السجل</button>
+                </div>
+                <div id="logConsole" class="flex-1 overflow-y-auto space-y-2 text-xs font-mono p-2 bg-slate-950 rounded-lg border border-slate-800 text-slate-300 scrollbar-thin">
+                    </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // إعدادات الوقت الافتراضي للمحاكاة (يبدأ من 07:55 صباحاً لمراقبة أول فتح)
+        let simHour = 7;
+        let simMinute = 55;
+        let simSecond = 0;
+
+        // عدادات لوحة القيادة
+        let totalOpen = 0;
+        let totalClose = 0;
+        let totalAlarms = 0;
+
+        // حالة الباب الحالية (false = مغلق, true = مفتوح)
+        let isDoorOpen = false;
+
+        // العناصر البرمجية في الواجهة
+        const virtualTimeEl = document.getElementById('virtualTime');
+        const doorStatusBg = document.getElementById('doorStatusBg');
+        const doorTxt = document.getElementById('doorTxt');
+        const sensorSignal = document.getElementById('sensorSignal');
+        const alarmIndicator = document.getElementById('alarmIndicator');
+        const logConsole = document.getElementById('logConsole');
+        
+        const countOpenEl = document.getElementById('countOpen');
+        const countCloseEl = document.getElementById('countClose');
+        const countAlarmsEl = document.getElementById('countAlarms');
+
+        // دالة لفحص ما إذا كان الوقت الحالي يقع ضمن الفترات القانونية للفتح
+        function isLegalTime(h, m) {
+            // تحويل الوقت لدقائق لتسهيل المقارنة
+            const currentMinutes = h * 60 + m;
+            
+            const periods = [
+                { start: 8*60 + 15, end: 8*60 + 40 },   // 08:15 - 08:40
+                { start: 12*60 + 30, end: 12*60 + 45 }, // 12:30 - 12:45
+                { start: 14*60 + 15, end: 14*60 + 40 }, // 14:15 - 14:40
+                { start: 18*60 + 30, end: 18*60 + 40 }  // 18:30 - 18:40
+            ];
+
+            return periods.some(p => currentMinutes >= p.start && currentMinutes <= p.end);
+        }
+
+        // تحديث الوقت الافتراضي تلقائياً بشكل مستمر
+        function updateVirtualTime() {
+            simSecond += 20; // تسريع المحاكاة (كل ثانية حقيقية تتقدم المحاكاة بـ 20 ثانية)
+            if (simSecond >= 60) {
+                simSecond = 0;
+                simMinute++;
+                if (simMinute >= 60) {
+                    simMinute = 0;
+                    simHour++;
+                    if (simHour >= 24) {
+                        simHour = 0; // إعادة ضبط اليوم الجديد
+                    }
+                }
+            }
+
+            // صيغة العرض الرقمي الثنائي
+            const hStr = String(simHour).padStart(2, '0');
+            const mStr = String(simMinute).padStart(2, '0');
+            const sStr = String(simSecond).padStart(2, '0');
+            virtualTimeEl.innerText = `${hStr}:${mStr}:${sStr}`;
+        }
+
+        // إضافة حدث إلى السجل تلقائياً
+        function addLog(message, type = 'info') {
+            const timeStr = `${String(simHour).padStart(2, '0')}:${String(simMinute).padStart(2, '0')}`;
+            let colorClass = 'text-slate-400';
+            if (type === 'open') colorClass = 'text-emerald-400 font-medium';
+            if (type === 'close') colorClass = 'text-blue-400';
+            if (type === 'alarm') colorClass = 'text-red-400 font-bold bg-red-950/50 px-1 rounded border border-red-900';
+
+            const logItem = document.createElement('div');
+            logItem.className = `py-0.5 border-b border-slate-900 ${colorClass}`;
+            logItem.innerHTML = `[${timeStr}] - ${message}`;
+            
+            logConsole.appendChild(logItem);
+            logConsole.scrollTop = logConsole.scrollHeight; // التمرير التلقائي لأسفل السجل
+        }
+
+        // محاكاة إشارات الحساس الآلي بشكل مستمر (تلقائي وافتراضي)
+        function simulateSensor() {
+            // توليد إشارة عشوائية من الحساس للفتح أو الإغلاق بشكل عشوائي ذكي
+            // يميل الحساس لإرسال إشارة فتح عند اقتراب الفترات الإدارية لتنشيط النظام
+            const rand = Math.random();
+            
+            if (!isDoorOpen) {
+                // الباب مغلق، الحساس يلتقط إشارة رغبة في الدخول/الفتح
+                if (rand > 0.6) { // احتمال 40% إرسال إشارة فتح في كل دورة فحص
+                    triggerDoorOpen();
+                }
+            } else {
+                // الباب مفتوح، الحساس يرسل إشارة إغلاق تلقائية بعد مرور وقت
+                if (rand > 0.3) { // احتمال 70% لإغلاق الباب سريعاً لمحاكاة الحركة الطبيعية
+                    triggerDoorClose();
+                }
+            }
+        }
+
+        // تنفيذ عملية الفتح وتقييم الحالة الأمنية
+        function triggerDoorOpen() {
+            isDoorOpen = true;
+            totalOpen++;
+            countOpenEl.innerText = totalOpen;
+            
+            sensorSignal.innerText = "إشارة الحساس: تم رصد حركة (طلب فتح)";
+
+            // تحديث الواجهة الرسومية للباب
+            doorStatusBg.className = "w-32 h-32 rounded-full flex items-center justify-center text-xl font-bold shadow-lg transition-all duration-300 bg-emerald-900/50 text-emerald-400 border border-emerald-500 animate-pulse";
+            doorTxt.innerText = "مفتوح";
+
+            // فحص التوقيت
+            if (isLegalTime(simHour, simMinute)) {
+                addLog("تم فتح الباب بنجاح (ضمن الفترة القانونية المسموح بها).", "open");
+            } else {
+                // إنذار: فتح خارج الأوقات القانونية
+                totalAlarms++;
+                countAlarmsEl.innerText = totalAlarms;
+                
+                // تفعيل إشارة الإنذار الحمراء بالواجهة
+                alarmIndicator.className = "p-3 rounded-lg text-center font-bold text-sm bg-red-600 text-white animate-bounce shadow-lg shadow-red-500/50 border border-red-400";
+                alarmIndicator.innerText = "🚨 إنذار: اختراق! فتح الباب خارج الأوقات المحددة";
+                
+                addLog("🚨 إنذار: تم فتح الباب خارج الأوقات الإدارية القانونية!", "alarm");
+            }
+        }
+
+        // تنفيذ عملية الإغلاق
+        function triggerDoorClose() {
+            isDoorOpen = false;
+            totalClose++;
+            countCloseEl.innerText = totalClose;
+
+            sensorSignal.innerText = "إشارة الحساس: المسار فارغ (طلب إغلاق)";
+
+            // تحديث الواجهة الرسومية للباب
+            doorStatusBg.className = "w-32 h-32 rounded-full flex items-center justify-center text-xl font-bold shadow-lg transition-all duration-300 bg-red-900/50 text-red-400 border border-red-500";
+            doorTxt.innerText = "مغلق";
+
+            addLog("تم إغلاق الباب تلقائياً بواسطة الحساس الآلي.", "close");
+
+            // إعادة مؤشر الإنذار لحالته المستقرة تدريجياً بعد الإغلاق بـ 3 ثوان محاكاة
+            setTimeout(() => {
+                if(!isDoorOpen) {
+                    alarmIndicator.className = "p-3 rounded-lg text-center font-bold text-sm bg-slate-750 border border-slate-600 text-slate-400 transition-all duration-300";
+                    alarmIndicator.innerText = "النظام مستقر";
+                }
+            }, 1500);
+        }
+
+        function clearLog() {
+            logConsole.innerHTML = "";
+        }
+
+        // تشغيل المحرك الرئيسي للمحاكاة (Loops)
+        // 1. تحديث الوقت بشكل سريع مستمر
+        setInterval(updateVirtualTime, 200);
+        
+        // 2. محاكاة التقاط إشارات الحساس الآلي التلقائية كل 3 ثوانٍ حقيقية
+        setInterval(simulateSensor, 3000);
+
+        // بدء السجل الافتراضي عند تشغيل النظام أول مرة
+        addLog("تم تشغيل نظام محاكاة بوابة ثانوية عمر الخيام بنجاح...", "info");
+    </script>
+</body>
+</html>
